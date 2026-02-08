@@ -108,7 +108,7 @@ NIR_WHOIS = {
     },
     'krnic': {
         'country_code': 'KR',
-        'url': 'https://xn--c79as89aj0e29b77z.xn--3e0b707e/eng/whois.jsc',
+        'url': 'https://whois.kr/eng/whois.jsc',
         'request_type': 'POST',
         'request_headers': {
             'Accept': 'text/html',
