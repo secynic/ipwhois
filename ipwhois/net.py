@@ -125,7 +125,14 @@ class Net:
         # Default timeout for socket connections.
         self.timeout = timeout
 
-        self.dns_resolver = dns.resolver.Resolver()
+        try:
+
+            self.dns_resolver = dns.resolver.Resolver()
+
+        except (dns.resolver.NoResolverConfiguration, FileNotFoundError):
+            self.dns_resolver = dns.resolver.Resolver(configure=False)
+            self.dns_resolver.nameservers = ['1.1.1.1', '8.8.8.8']
+
         self.dns_resolver.timeout = timeout
         self.dns_resolver.lifetime = timeout
 
