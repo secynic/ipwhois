@@ -22,6 +22,7 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+import copy
 from . import Net
 from .asn import IPASN
 from .nir import NIRWhois
@@ -50,6 +51,7 @@ class IPWhois:
             address=address, timeout=timeout, proxy_opener=proxy_opener
         )
         self.ipasn = IPASN(self.net)
+        self._asn_cache = {}
 
         self.address = self.net.address
         self.timeout = self.net.timeout
@@ -57,6 +59,38 @@ class IPWhois:
         self.version = self.net.version
         self.reversed = self.net.reversed
         self.dns_zone = self.net.dns_zone
+
+    def _lookup_asn(self, inc_raw=False, retry_count=3, extra_org_map=None,
+                    asn_methods=None, get_asn_description=True):
+        """
+        Wrapper for IPASN.lookup() that stores results on the instance, so
+        calling lookup_rdap() and lookup_whois() for the same address with the
+        same arguments only performs the ASN lookup once.
+
+        Args: see ipwhois.asn.IPASN.lookup().
+
+        Returns:
+            dict: A copy of the ASN lookup results.
+        """
+
+        key = (
+            inc_raw, retry_count,
+            None if extra_org_map is None else tuple(
+                sorted(extra_org_map.items())
+            ),
+            None if asn_methods is None else tuple(asn_methods),
+            get_asn_description
+        )
+
+        if key not in self._asn_cache:
+
+            self._asn_cache[key] = self.ipasn.lookup(
+                inc_raw=inc_raw, retry_count=retry_count,
+                extra_org_map=extra_org_map, asn_methods=asn_methods,
+                get_asn_description=get_asn_description
+            )
+
+        return copy.deepcopy(self._asn_cache[key])
 
     def __repr__(self):
 
@@ -155,7 +189,7 @@ class IPWhois:
         # Retrieve the ASN information.
         log.debug('ASN lookup for {0}'.format(self.address_str))
 
-        asn_data = self.ipasn.lookup(
+        asn_data = self._lookup_asn(
             inc_raw=inc_raw, retry_count=retry_count,
             extra_org_map=extra_org_map, asn_methods=asn_methods,
             get_asn_description=get_asn_description
@@ -296,7 +330,7 @@ class IPWhois:
 
             # Retrieve the ASN information.
             log.debug('ASN lookup for {0}'.format(self.address_str))
-            asn_data = self.ipasn.lookup(
+            asn_data = self._lookup_asn(
                 inc_raw=inc_raw, retry_count=retry_count,
                 extra_org_map=extra_org_map, asn_methods=asn_methods,
                 get_asn_description=get_asn_description
